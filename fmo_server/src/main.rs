@@ -4,6 +4,13 @@ use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::EnvFilter;
 
+// The observer is long-running with many concurrent tasks; under glibc malloc
+// its RSS climbs steadily until the OOM killer steps in. jemalloc fragments
+// far less with this allocation pattern and returns freed memory to the OS.
+#[cfg(not(target_env = "msvc"))]
+#[global_allocator]
+static GLOBAL: tikv_jemallocator::Jemalloc = tikv_jemallocator::Jemalloc;
+
 #[derive(Parser, Debug)]
 #[command(author, version, about, long_about = None)]
 enum Cmd {
